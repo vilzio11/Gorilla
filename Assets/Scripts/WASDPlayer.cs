@@ -2,75 +2,54 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using GorillaLocomotion;
 
-public class WASDPlayer : MonoBehaviour
+public class WasdPlayer : MonoBehaviour
 {
-    public Player GorillaPlayer;
-    public Transform cameraTransform;
-    public float moveSpeed = 7f;
-    public float rotationSpeed = 0.5f;
+    public Player gorillaPlayer;
+    public float walkSpeed = 5f;
+    public float runSpeed = 10f;
+    public float jumpForce = 5f;
+    public float turnSens = 0.5f;
 
-    private Rigidbody playerRigidbody;
-    private Vector3 rotationVector = Vector3.zero;
+    private Rigidbody rb;
+    private Camera cam;
+    private Vector3 moveDirection;
+    private Vector3 turnDirection;
+    private float moveSpeed;
 
-    void Start()
+    private void Start()
     {
-        playerRigidbody = GorillaPlayer.GetComponent<Rigidbody>();
+        rb = gorillaPlayer.GetComponent<Rigidbody>();
+        cam = Camera.main;
     }
 
-    void Update()
+    private void Update()
     {
-        Vector3 moveDirection = Vector3.zero;
-
-        if (Keyboard.current.wKey.isPressed)
-        {
-            moveDirection += cameraTransform.forward;
-        }
-
-        if (Keyboard.current.sKey.isPressed)
-        {
-            moveDirection -= cameraTransform.forward;
-        }
-
-        if (Keyboard.current.aKey.isPressed)
-        {
-            moveDirection -= cameraTransform.right;
-        }
-
-        if (Keyboard.current.dKey.isPressed)
-        {
-            moveDirection += cameraTransform.right;
-        }
+        moveDirection.x = Keyboard.current.dKey.isPressed ? 1 : Keyboard.current.aKey.isPressed ? -1 : 0;
+        moveDirection.z = Keyboard.current.wKey.isPressed ? 1 : Keyboard.current.sKey.isPressed ? -1 : 0;
+        moveDirection = cam.transform.TransformDirection(moveDirection);
 
         moveDirection.y = 0;
         moveDirection.Normalize();
 
-        if (Keyboard.current.leftShiftKey.isPressed)
+        moveSpeed = Keyboard.current.leftShiftKey.isPressed ? runSpeed : walkSpeed;
+
+        if (Keyboard.current.spaceKey.wasPressedThisFrame)
         {
-            moveSpeed = 30f;
-        }
-        else
-        {
-            moveSpeed = 7f;
+            rb.velocity = new Vector3(rb.velocity.x, jumpForce, rb.velocity.z);
         }
 
-        if (Keyboard.current.spaceKey.isPressed)
-        {
-            moveDirection -= cameraTransform.up;
-            moveDirection.y = 2;
-        }
-
-        playerRigidbody.MovePosition(playerRigidbody.position + moveDirection * moveSpeed * Time.deltaTime);
+        rb.MovePosition(rb.position + moveDirection * (moveSpeed * Time.deltaTime));
 
         if (Mouse.current.rightButton.isPressed)
         {
-            float mouseX = Mouse.current.delta.x.ReadValue() * rotationSpeed;
-            float mouseY = Mouse.current.delta.y.ReadValue() * rotationSpeed;
+            float mouseX = Mouse.current.delta.x.ReadValue() * turnSens;
+            float mouseY = Mouse.current.delta.y.ReadValue() * turnSens;
 
-            rotationVector.x -= mouseY;
-            rotationVector.y += mouseX;
-            rotationVector.x = Mathf.Clamp(rotationVector.x, -90f, 90f);
+            turnDirection.x -= mouseY;
+            turnDirection.y += mouseX;
+            turnDirection.x = Mathf.Clamp(turnDirection.x, -90f, 90f);
 
-            cameraTransform.localRotation = Quaternion.Euler(rotationVector);
+            gorillaPlayer.transform.localRotation = Quaternion.Euler(turnDirection);
         }
     }
 }
